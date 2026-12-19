@@ -115,15 +115,15 @@ export function DashboardPage({ demo = false }) {
   return (
     <div className="page-content">
       <PageHeader
-        eyebrow={demo ? 'SYNTHETIC WORKSPACE' : 'YOUR WORKSPACE'}
+        eyebrow={demo ? undefined : 'YOUR WORKSPACE'}
         title="Overview"
-        description={demo ? 'Explore sample wallet activity. This data is synthetic and separate from user accounts.' : 'A clear view of your monitored Ethereum wallet activity.'}
+        description={demo ? undefined : 'A clear view of your monitored Ethereum wallet activity.'}
         actions={<>
           {!demo && <Link className="button button-secondary" to="/wallets"><WalletCards size={16} /> Add wallet</Link>}
           {!demo && <button className="button button-primary" onClick={refresh} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''} /> Refresh</button>}
         </>}
       />
-      {demo && <div className="demo-notice"><span className="notice-dot" /><div><strong>Demo mode</strong><span>Read-only synthetic data. Changes and wallet synchronization are disabled.</span></div></div>}
+      {demo && <div className="demo-notice"><span className="notice-dot" /><strong>Read-only</strong><span>Synthetic records · no account data or wallet changes</span></div>}
       {error && <div className="inline-error" role="alert"><span>{error}</span><button className="text-button" onClick={refresh}>Retry</button></div>}
 
       <div className="metric-grid">

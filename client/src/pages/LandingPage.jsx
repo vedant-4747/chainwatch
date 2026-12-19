@@ -44,6 +44,12 @@ export function LandingPage() {
       .catch((error) => setPreviewError(getErrorMessage(error)))
       .finally(() => setLoading(false))
   }
+  const previewDays = (preview?.timeSeries || []).slice(-7)
+  const previewMax = Math.max(0, ...previewDays.flatMap((day) => [
+    Number(day.incomingEth || 0),
+    Number(day.outgoingEth || 0),
+    Number(day.internalEth || 0),
+  ]))
 
   return (
     <div className="landing-page">
@@ -61,10 +67,10 @@ export function LandingPage() {
         <section className="hero-section">
           <div className="hero-copy">
             <div className="hero-kicker"><span className="kicker-line" /> ETHEREUM WALLET OVERSIGHT</div>
-            <h1>Know what moves.<br /><span>See what stands out.</span></h1>
-            <p>Monitor Ethereum wallet activity in one clear workspace. Track transfers, review flagged amounts and keep your attention on the transactions that matter.</p>
+            <h1>Track Ethereum wallets.<br /><span>Spot unusual transfers.</span></h1>
+            <p>Monitor multiple Ethereum addresses, explore transaction history and identify transfers exceeding your custom thresholds from a single dashboard.</p>
             <div className="hero-actions">
-              <Button onClick={() => navigate('/demo')}>Explore demo <ArrowUpRight size={16} /></Button>
+              <Button onClick={() => navigate('/demo')}>Explore Demo <ArrowUpRight size={16} /></Button>
               <Link className="secondary-hero-link" to="/register">Create an account <ArrowRight size={15} /></Link>
             </div>
             <div className="hero-note"><ShieldCheck size={16} /> Private by design · Session-based authentication</div>
@@ -82,15 +88,25 @@ export function LandingPage() {
                     <div><span>Flagged</span><strong className="preview-flag">{preview.flaggedTransactionCount}</strong><small>Above sample threshold</small></div>
                   </div>
                   <div className="preview-chart">
-                    <div><strong>Activity overview</strong><span>Incoming and outgoing</span></div>
+                    <div><strong>Activity overview</strong><span>Successful transfers · 7 days</span></div>
                     <div className="mini-chart" aria-label="Demo transaction activity chart">
-                      {(preview.timeSeries || []).slice(-7).map((day, index) => {
-                        const incoming = Math.max(12, Math.min(92, Number(day.incomingEth || 0) * 5 + 15))
-                        const outgoing = Math.max(8, Math.min(70, Number(day.outgoingEth || 0) * 7 + 10))
-                        return <div className="mini-chart-day" key={`${day.date}-${index}`}><i style={{ height: `${incoming}%` }} /><i style={{ height: `${outgoing}%` }} /></div>
+                      {previewDays.map((day) => {
+                        const incomingValue = Number(day.incomingEth || 0)
+                        const outgoingValue = Number(day.outgoingEth || 0)
+                        const internalValue = Number(day.internalEth || 0)
+                        const incoming = previewMax ? incomingValue / previewMax * 92 : 0
+                        const outgoing = previewMax ? outgoingValue / previewMax * 92 : 0
+                        const internal = previewMax ? internalValue / previewMax * 92 : 0
+                        return (
+                          <div className="mini-chart-day" key={day.date} aria-label={`${day.date}: incoming ${formatEth(day.incomingEth)} ETH, outgoing ${formatEth(day.outgoingEth)} ETH, internal ${formatEth(day.internalEth)} ETH`}>
+                            <i style={{ height: `${incoming ? Math.max(incoming, 3) : 0}%` }} />
+                            <i style={{ height: `${outgoing ? Math.max(outgoing, 3) : 0}%` }} />
+                            <i style={{ height: `${internal ? Math.max(internal, 3) : 0}%` }} />
+                          </div>
+                        )
                       })}
                     </div>
-                    <div className="preview-legend"><span><i className="legend-cyan" /> Incoming</span><span><i className="legend-green" /> Outgoing</span></div>
+                    <div className="preview-legend"><span><i className="legend-cyan" /> Incoming</span><span><i className="legend-green" /> Outgoing</span><span><i className="legend-amber" /> Internal</span></div>
                   </div>
                   <div className="preview-recent"><div className="preview-recent-heading"><strong>Recent transactions</strong><span>Sample</span></div>
                     {(preview.recentTransactions || []).slice(0, 2).map((transaction) => <div className="preview-tx" key={transaction.id}><span className={transaction.isFlagged ? 'preview-tx-flag' : ''}>{shortAddress(transaction.hash)}</span><span>{formatEth(transaction.valueEth)} ETH</span><span>{transaction.isFlagged ? 'Flagged' : transaction.direction}</span></div>)}

@@ -41,9 +41,11 @@ export function TransactionDetails({ transaction, onClose }) {
           <div className="detail-field"><span>Flag status</span><strong>{transaction.isFlagged ? 'Above threshold' : 'Not flagged'}</strong></div>
           {transaction.blockNumber != null && <div className="detail-field"><span>Block</span><strong>{transaction.blockNumber}</strong></div>}
         </div>
-        <a className="button button-secondary explorer-link" href={explorerUrl} target="_blank" rel="noreferrer">
-          View on Etherscan <ExternalLink size={15} />
-        </a>
+        {transaction.synthetic
+          ? <p className="synthetic-explorer-note">Explorer links are unavailable for synthetic demo records.</p>
+          : <a className="button button-secondary explorer-link" href={explorerUrl} target="_blank" rel="noreferrer">
+            View on Etherscan <ExternalLink size={15} />
+          </a>}
         <Button variant="ghost" className="drawer-close" onClick={onClose}>Close</Button>
       </aside>
     </div>

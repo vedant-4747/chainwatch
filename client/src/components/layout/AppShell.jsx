@@ -81,6 +81,7 @@ export function AppShell({ demo = false }) {
       <div className={`app-main ${collapsed ? 'main-collapsed' : ''}`}>
         <header className="topbar">
           <button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={20} /></button>
+          {collapsed && <button className="icon-button sidebar-expand" onClick={() => setCollapsed(false)} aria-label="Expand sidebar" title="Expand sidebar"><ChevronRight size={17} /></button>}
           <div className="topbar-title">{title}</div>
           {demo ? (
             <span className="demo-indicator"><span /> Demo mode <span className="demo-separator">·</span> Synthetic data</span>

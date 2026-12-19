@@ -37,4 +37,5 @@ Run checks from the repository root:
 npm test --prefix server
 npm run lint --prefix client
 npm run build --prefix client
+node --test client/src/utils/chartData.test.js
 ```

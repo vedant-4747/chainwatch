@@ -7,6 +7,15 @@ import { Button, Card, EmptyState, PageHeader, Skeleton } from '../components/ui
 import { formatEth } from '../utils/format'
 
 const emptyFilters = { search: '', walletId: '', direction: '', status: '', flagged: '', from: '', to: '' }
+const filterLabels = {
+  search: 'Search',
+  walletId: 'Wallet',
+  direction: 'Direction',
+  status: 'Status',
+  flagged: 'Flag',
+  from: 'From',
+  to: 'To',
+}
 
 export function TransactionsPage({ demo = false }) {
   const [filters, setFilters] = useState(emptyFilters)
@@ -19,7 +28,19 @@ export function TransactionsPage({ demo = false }) {
   const [error, setError] = useState('')
   const [walletError, setWalletError] = useState('')
   const [selected, setSelected] = useState(null)
-  const hasFilters = Object.values(applied).some(Boolean)
+  const activeFilters = Object.entries(applied)
+    .filter(([, value]) => Boolean(value))
+    .map(([key, value]) => {
+      if (key === 'walletId') {
+        return `${filterLabels[key]}: ${wallets.find((wallet) => (wallet._id || wallet.id) === value)?.label || 'selected wallet'}`
+      }
+      if (key === 'flagged') return `${filterLabels[key]}: ${value === 'true' ? 'Flagged' : 'Not flagged'}`
+      if (key === 'direction' || key === 'status') {
+        return `${filterLabels[key]}: ${value[0].toUpperCase()}${value.slice(1)}`
+      }
+      return `${filterLabels[key]}: ${value}`
+    })
+  const hasFilters = activeFilters.length > 0
 
   const fetchWallets = useCallback(async (signal) => {
     if (demo) {
@@ -138,8 +159,8 @@ export function TransactionsPage({ demo = false }) {
 
   return (
     <div className="page-content">
-      <PageHeader eyebrow={demo ? 'SYNTHETIC DATA' : 'ACTIVITY LOG'} title="Transactions" description="Search and filter the transaction history returned by your monitored wallets." />
-      {demo && <div className="demo-notice"><span className="notice-dot" /><div><strong>Demo transaction history</strong><span>Sample records from a read-only API. No account data is used.</span></div></div>}
+      <PageHeader eyebrow={demo ? undefined : 'ACTIVITY LOG'} title="Transactions" description={demo ? undefined : 'Search and filter the transaction history returned by your monitored wallets.'} />
+      {demo && <div className="demo-notice"><span className="notice-dot" /><strong>Read-only</strong><span>Synthetic records · no account data</span></div>}
       {(error || walletError) && <div className="inline-error" role="alert"><span>{error || walletError}</span><button className="text-button" onClick={error ? refreshTransactions : refreshWallets}>Retry</button></div>}
       <Card className="filter-panel">
         <form className="filter-form" onSubmit={applyFilters}>
@@ -148,18 +169,21 @@ export function TransactionsPage({ demo = false }) {
           <label><span className="sr-only">Direction</span><select value={filters.direction} onChange={(event) => updateFilter('direction', event.target.value)}><option value="">All directions</option><option value="incoming">Incoming</option><option value="outgoing">Outgoing</option><option value="internal">Internal</option>{!demo && <option value="none">None</option>}</select></label>
           <label><span className="sr-only">Status</span><select value={filters.status} onChange={(event) => updateFilter('status', event.target.value)}><option value="">All statuses</option><option value="success">Success</option><option value="failed">Failed</option><option value="pending">Pending</option></select></label>
           <label><span className="sr-only">Flag status</span><select value={filters.flagged} onChange={(event) => updateFilter('flagged', event.target.value)}><option value="">All flags</option><option value="true">Flagged</option><option value="false">Not flagged</option></select></label>
-          <label className="date-filter"><span>From</span><input type="date" value={filters.from} onChange={(event) => updateFilter('from', event.target.value)} /></label>
-          <label className="date-filter"><span>To</span><input type="date" value={filters.to} onChange={(event) => updateFilter('to', event.target.value)} /></label>
+          <div className="date-filter-group">
+            <label className="date-filter"><span>From</span><input type="date" value={filters.from} onChange={(event) => updateFilter('from', event.target.value)} /></label>
+            <label className="date-filter"><span>To</span><input type="date" value={filters.to} onChange={(event) => updateFilter('to', event.target.value)} /></label>
+          </div>
           <div className="filter-actions"><Button type="submit"><Search size={15} /> Apply</Button><Button type="button" variant="ghost" onClick={resetFilters}><RotateCcw size={15} /> Reset</Button></div>
         </form>
       </Card>
       <Card className="transactions-panel">
-        <div className="panel-heading"><div><h2>Transaction history</h2><p>{loading ? 'Loading records…' : range}</p></div>{hasFilters && <span className="filter-active-label">Filters applied</span>}</div>
+        <div className="panel-heading"><div><h2>Transaction history</h2><p>{loading ? 'Loading records…' : range}</p></div>{hasFilters && <span className="filter-active-label" aria-label={`${activeFilters.length} active filters`}>Filters applied · {activeFilters.length}</span>}</div>
+        {hasFilters && <div className="active-filter-list" aria-label="Active filters">{activeFilters.map((filter) => <span className="active-filter-chip" key={filter}>{filter}</span>)}</div>}
         {loading ? <div className="skeleton-list transaction-skeleton"><Skeleton /><Skeleton /><Skeleton /><Skeleton /></div> : transactions.length ? (
           <>
             <div className="mobile-transactions">{transactions.map((transaction) => (
               <button key={transaction.id || transaction._id || transaction.hash} className="mobile-transaction" onClick={() => setSelected(transaction)}>
-                <span className={`mobile-direction ${transaction.direction}`}>{transaction.direction}{transaction.isFlagged && <i className="mobile-flag-badge"><ShieldAlert size={11} /> Flagged</i>}</span><strong>{formatEth(transaction.valueEth || '0')} ETH</strong><span className="mobile-tx-meta">{transaction.status} · {new Date(transaction.timestamp).toLocaleString()}</span><span className="mobile-tx-hash">{transaction.hash}</span>
+                <span className={`mobile-direction ${transaction.direction}`}>{transaction.direction}{transaction.isFlagged && <i className="mobile-flag-badge"><ShieldAlert size={11} /> Flagged</i>}</span><strong>{formatEth(transaction.valueEth || '0')} ETH</strong><span className="mobile-tx-meta">{transaction.status} · {new Date(transaction.timestamp).toLocaleString()}</span><span className="mobile-tx-hash" title={transaction.hash} aria-label={`Transaction hash ${transaction.hash}`}>{transaction.hash}</span>
               </button>
             ))}</div>
             <div className="desktop-transactions"><TransactionTable transactions={transactions} onSelect={setSelected} /></div>

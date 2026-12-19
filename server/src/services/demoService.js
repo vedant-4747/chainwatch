@@ -1,4 +1,9 @@
-const { demoTransactions, demoWallets } = require('../data/demoTransactions');
+const {
+  DEMO_END_DATE,
+  DEMO_THRESHOLD_ETH,
+  demoTransactions,
+  demoWallets,
+} = require('../data/demoTransactions');
 const { formatWeiToEth } = require('../utils/ethAmount');
 const AppError = require('../utils/AppError');
 
@@ -42,6 +47,7 @@ function getDemoTransactions(filters = {}) {
   return {
     transactions: results.slice(start, start + limit),
     pagination: { page, limit, total: results.length, totalPages: Math.ceil(results.length / limit) },
+    thresholdEth: DEMO_THRESHOLD_ETH,
   };
 }
 
@@ -52,7 +58,18 @@ function getDemoDashboard() {
     outgoing: { count: 0, valueWei: 0n },
     internal: { count: 0, valueWei: 0n },
   };
-  const byDay = new Map();
+  const endDate = new Date(DEMO_END_DATE);
+  const byDay = new Map(
+    Array.from({ length: 30 }, (_, index) => {
+      const daysAgo = 29 - index;
+      const date = new Date(Date.UTC(
+        endDate.getUTCFullYear(),
+        endDate.getUTCMonth(),
+        endDate.getUTCDate() - daysAgo,
+      )).toISOString().slice(0, 10);
+      return [date, { date, incoming: 0n, outgoing: 0n, internal: 0n }];
+    }),
+  );
   let totalSuccessfulWei = 0n;
 
   for (const transaction of successful) {
@@ -61,7 +78,6 @@ function getDemoDashboard() {
     activity[transaction.direction].count += 1;
     activity[transaction.direction].valueWei += valueWei;
     const date = transaction.timestamp.slice(0, 10);
-    if (!byDay.has(date)) byDay.set(date, { date, incoming: 0n, outgoing: 0n, internal: 0n });
     byDay.get(date)[transaction.direction] += valueWei;
   }
 
@@ -75,16 +91,28 @@ function getDemoDashboard() {
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((day) => ({
       date: day.date,
+      incomingWei: String(day.incoming),
+      outgoingWei: String(day.outgoing),
+      internalWei: String(day.internal),
       incomingEth: formatWeiToEth(day.incoming),
       outgoingEth: formatWeiToEth(day.outgoing),
       internalEth: formatWeiToEth(day.internal),
     }));
+  const wallets = demoWallets.map((wallet) => {
+    const relatedTransactions = demoTransactions.filter((item) => item.walletIds.includes(wallet.id));
+    return {
+      ...wallet,
+      transactionCount: relatedTransactions.length,
+      flaggedTransactionCount: relatedTransactions.filter((item) => item.isFlagged).length,
+    };
+  });
 
   return {
     synthetic: true,
     source: 'demo',
-    walletCount: demoWallets.length,
-    wallets: demoWallets,
+    thresholdEth: DEMO_THRESHOLD_ETH,
+    walletCount: wallets.length,
+    wallets,
     transactionCount: demoTransactions.length,
     flaggedTransactionCount: demoTransactions.filter((item) => item.isFlagged).length,
     totalSuccessfulWei: String(totalSuccessfulWei),

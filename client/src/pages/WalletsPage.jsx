@@ -143,9 +143,9 @@ export function WalletsPage({ demo = false }) {
 
   return (
     <div className="page-content">
-      <PageHeader eyebrow="ADDRESS BOOK" title="Wallets" description={demo ? 'Sample addresses from the read-only demo dataset.' : 'Manage Ethereum addresses and synchronize transaction history on demand.'}
+      <PageHeader eyebrow={demo ? undefined : 'ADDRESS BOOK'} title="Wallets" description={demo ? undefined : 'Manage Ethereum addresses and synchronize transaction history on demand.'}
         actions={!demo && <><Button variant="secondary" onClick={refresh} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''} /> Refresh</Button><Button onClick={openAdd}><Plus size={16} /> Add wallet</Button></>} />
-      {demo && <div className="demo-notice"><span className="notice-dot" /><div><strong>Read-only demo wallets</strong><span>Adding, editing, removing and synchronizing are disabled in demo mode.</span></div></div>}
+      {demo && <div className="demo-notice"><span className="notice-dot" /><strong>Read-only</strong><span>Synthetic addresses · wallet changes disabled</span></div>}
       {error && <div className="inline-error" role="alert"><span>{error}</span><button className="text-button" onClick={refresh}>Retry</button></div>}
       <Card className="wallet-list-panel">
         <div className="panel-heading"><div><h2>Monitored addresses</h2><p>{loading ? 'Loading wallets…' : `${wallets.length} ${wallets.length === 1 ? 'wallet' : 'wallets'}`}</p></div></div>
@@ -154,7 +154,7 @@ export function WalletsPage({ demo = false }) {
             {wallets.map((wallet) => <article className="wallet-row" key={wallet._id || wallet.id}>
               <span className="wallet-token"><WalletCards size={18} /></span>
               <div className="wallet-main-info"><strong>{wallet.label || 'Unlabelled wallet'}</strong><span title={wallet.address}>{wallet.address}</span></div>
-              <div className="wallet-sync-info"><span>Last synchronized</span><strong>{demo ? 'Not applicable · demo address' : formatDate(wallet.lastSyncedAt)}</strong></div>
+              <div className="wallet-sync-info"><span>Last synchronized</span><strong>{demo ? 'Not applicable · demo address' : formatDate(wallet.lastSyncedAt)}</strong>{wallet.transactionCount != null && <small className="wallet-activity-stat" aria-label={`${wallet.transactionCount} transactions involving this wallet, ${wallet.flaggedTransactionCount || 0} flagged`}>{wallet.transactionCount} transactions · {wallet.flaggedTransactionCount || 0} flagged</small>}</div>
               <button className="icon-button" onClick={() => copyAddress(wallet.address)} aria-label="Copy full wallet address" title="Copy address">{copied === wallet.address ? <Check size={17} /> : <Copy size={17} />}</button>
               {!demo && <div className="wallet-actions">
                 <Button variant="secondary" onClick={() => syncWallet(wallet)} loading={syncing === wallet._id} disabled={Boolean(syncing && syncing !== wallet._id)}><RefreshCw size={15} /> Sync</Button>
