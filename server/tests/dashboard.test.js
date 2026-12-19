@@ -13,14 +13,14 @@ const addressA = '0x00000000000000000000000000000000000000a1';
 const addressB = '0x00000000000000000000000000000000000000b2';
 const wei = (eth) => String(BigInt(eth) * (10n ** 18n));
 
-async function createUser() {
+async function createUser(email = 'dashboard@example.com') {
   const agent = request.agent(app);
   const csrf = await agent.get('/api/auth/csrf').set('Origin', origin);
   const response = await agent
     .post('/api/auth/register')
     .set('Origin', origin)
     .set('x-csrf-token', csrf.body.data.csrfToken)
-    .send({ email: 'dashboard@example.com', password: 'StrongPass123' });
+    .send({ email, password: 'StrongPass123' });
   expect(response.status).toBe(201);
   return agent;
 }
@@ -110,5 +110,66 @@ describe('transaction queries, threshold, and dashboard aggregation', () => {
       thresholdEth: '1.0000000000000000001',
     });
     expect(invalidThreshold.status).toBe(400);
+  });
+
+  it('isolates wallet, transaction and dashboard reads between authenticated users', async () => {
+    const owner = await createUser('isolation-owner@example.com');
+    const otherUser = await createUser('isolation-other@example.com');
+    const ownerId = (await owner.get('/api/auth/me')).body.data.user.id;
+    const otherUserId = (await otherUser.get('/api/auth/me')).body.data.user.id;
+    const ownerWallet = await Wallet.create({
+      userId: ownerId,
+      address: addressA,
+      addressLower: addressA.toLowerCase(),
+      label: 'Owner wallet',
+    });
+    const otherWallet = await Wallet.create({
+      userId: otherUserId,
+      address: addressB,
+      addressLower: addressB.toLowerCase(),
+      label: 'Other wallet',
+    });
+    const timestamp = new Date('2025-02-01T12:00:00.000Z');
+    const transaction = (userId, walletId, hash, fromAddress) => ({
+      userId,
+      walletIds: [walletId],
+      chainId: 1,
+      hash: `0x${hash.repeat(64)}`,
+      fromAddress,
+      toAddress: '0x00000000000000000000000000000000000000c3',
+      valueWei: wei('2'),
+      blockNumber: 200,
+      timestamp,
+      status: 'success',
+      direction: 'outgoing',
+      isFlagged: false,
+    });
+    await Transaction.create([
+      transaction(ownerId, ownerWallet._id, 'a', addressA),
+      transaction(otherUserId, otherWallet._id, 'b', addressB),
+    ]);
+
+    const [ownerWallets, otherWallets, ownerTransactions, otherTransactions] = await Promise.all([
+      owner.get('/api/wallets'),
+      otherUser.get('/api/wallets'),
+      owner.get('/api/transactions?limit=100'),
+      otherUser.get('/api/transactions?limit=100'),
+    ]);
+    expect(ownerWallets.body.data.wallets.map((wallet) => wallet.label)).toEqual(['Owner wallet']);
+    expect(otherWallets.body.data.wallets.map((wallet) => wallet.label)).toEqual(['Other wallet']);
+    expect(ownerTransactions.body.data.pagination.total).toBe(1);
+    expect(ownerTransactions.body.data.transactions[0].hash).toBe(`0x${'a'.repeat(64)}`);
+    expect(otherTransactions.body.data.pagination.total).toBe(1);
+    expect(otherTransactions.body.data.transactions[0].hash).toBe(`0x${'b'.repeat(64)}`);
+    expect((await owner.get('/api/dashboard/summary')).body.data).toMatchObject({
+      walletCount: 1,
+      transactionCount: 1,
+      totalSuccessfulEth: '2',
+    });
+    expect((await otherUser.get('/api/dashboard/summary')).body.data).toMatchObject({
+      walletCount: 1,
+      transactionCount: 1,
+      totalSuccessfulEth: '2',
+    });
   });
 });
