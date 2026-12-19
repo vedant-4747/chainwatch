@@ -1,55 +1,63 @@
-import { Link, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { AuthProvider } from './context/AuthContext.jsx'
+import { useAuth } from './context/useAuth'
+import { AppShell } from './components/layout/AppShell'
+import { PageLoader } from './components/ui'
 
-function HomePage() {
-  return (
-    <main className="min-h-screen bg-slate-950 px-6 py-16 text-slate-100">
-      <div className="mx-auto max-w-3xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-cyan-400">
-          Ethereum wallet monitoring
-        </p>
-        <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
-          ChainWatch
-        </h1>
-        <p className="mt-4 max-w-xl text-lg text-slate-300">
-          A clear view of wallet activity and unusual transactions.
-        </p>
-        <Link
-          className="mt-8 inline-flex rounded-lg bg-cyan-400 px-5 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300"
-          to="/dashboard"
-        >
-          Open dashboard
-        </Link>
-      </div>
-    </main>
-  )
+const LandingPage = lazy(() => import('./pages/LandingPage').then((module) => ({ default: module.LandingPage })))
+const AuthPage = lazy(() => import('./pages/AuthPage').then((module) => ({ default: module.AuthPage })))
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })))
+const WalletsPage = lazy(() => import('./pages/WalletsPage').then((module) => ({ default: module.WalletsPage })))
+const TransactionsPage = lazy(() => import('./pages/TransactionsPage').then((module) => ({ default: module.TransactionsPage })))
+const AlertsPage = lazy(() => import('./pages/AlertsPage').then((module) => ({ default: module.AlertsPage })))
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })))
+
+function ProtectedLayout() {
+  const { user, loading } = useAuth()
+  const location = useLocation()
+  if (loading) return <PageLoader label="Checking your session" />
+  if (!user) return <Navigate to="/login" state={{ from: location }} replace />
+  return <AppShell />
 }
 
-function DashboardPage() {
+function DemoLayout() {
+  return <AppShell demo />
+}
+
+function RoutesView() {
+  const { loading } = useAuth()
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-16 text-slate-100">
-      <div className="mx-auto max-w-3xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-cyan-400">
-          Dashboard
-        </p>
-        <h1 className="mt-4 text-4xl font-bold tracking-tight">Coming soon</h1>
-        <p className="mt-4 text-slate-300">
-          Wallet monitoring will be available here.
-        </p>
-        <Link className="mt-6 inline-block text-cyan-400 hover:text-cyan-300" to="/">
-          Back to home
-        </Link>
-      </div>
-    </main>
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={loading ? <PageLoader label="Checking your session" /> : <AuthPage />} />
+        <Route path="/register" element={loading ? <PageLoader label="Checking your session" /> : <AuthPage register />} />
+        <Route element={<ProtectedLayout />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/wallets" element={<WalletsPage />} />
+          <Route path="/transactions" element={<TransactionsPage />} />
+          <Route path="/alerts" element={<AlertsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Route>
+        <Route element={<DemoLayout />}>
+          <Route path="/demo" element={<DashboardPage demo />} />
+          <Route path="/demo/wallets" element={<WalletsPage demo />} />
+          <Route path="/demo/transactions" element={<TransactionsPage demo />} />
+          <Route path="/demo/alerts" element={<AlertsPage demo />} />
+        </Route>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
   )
 }
 
 function App() {
   return (
-    <Routes>
-      <Route element={<HomePage />} path="/" />
-      <Route element={<DashboardPage />} path="/dashboard" />
-      <Route element={<HomePage />} path="*" />
-    </Routes>
+    <AuthProvider>
+      <RoutesView />
+    </AuthProvider>
   )
 }
 
