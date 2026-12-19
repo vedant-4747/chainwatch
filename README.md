@@ -373,7 +373,7 @@ This verification did not perform a real browser login against a configured user
 
 ## AI Development Experience — Code0
 
-I used [CodeZero AI IDE (Code0) by Frigga Labs](https://marketplace.visualstudio.com/items?itemName=frigga.code0) with GitHub Copilot CLI during the initial implementation. GitHub Copilot Agent was subsequently used directly for additional frontend implementation and refinement. These tools helped accelerate implementation, but I treated their output as code to inspect and test rather than as evidence by itself.
+CodeZero AI IDE by Frigga Labs (https://marketplace.visualstudio.com/items?itemName=frigga.code0) was used for project architecture, MERN scaffolding, backend API development, database integration, authentication and debugging. GitHub Copilot CLI served as the underlying provider within CodeZero. GitHub Copilot Agent was subsequently used directly for frontend development, refinement, additional testing and documentation.
 
 1. **Repository understanding and architecture.** CodeZero inspected the initial checkout, which contained `README.md` and `.gitignore`, and proposed a client/server MERN structure with routes, controllers, middleware, services and models. I checked the repository in VS Code Explorer and reviewed Git status/file structure. The project proceeded with separate `client/` and `server/` directories.
 2. **Express API foundation.** CodeZero separated Express app configuration from server startup, added `GET /api/health`, and wrote a Supertest check. I ran the health test and opened `http://localhost:5000/api/health` in Chrome; I observed `{"status":"ok","message":"ChainWatch API is running"}`. That confirmed the HTTP route responded, not database connectivity.
